@@ -127,7 +127,15 @@ typedef SSIZE_T	ssize_t;
 # define MDB_USE_POSIX_MUTEX	1
 # define MDB_USE_ROBUST	1
 #elif defined(__APPLE__) || defined (BSD) || defined(__FreeBSD_kernel__)
-# define MDB_USE_POSIX_SEM	1
+/* MDB_SKIP_POSIX_SEM: use pthread process-shared mutexes instead of POSIX
+ * named semaphores.  Named semaphores persist across crashes; on macOS the
+ * global semaphore table (kern.posix.sem.max=10000) fills up after repeated
+ * crashes and prevents any new sem_open(), causing mdb_env_open to fail with
+ * errno=28 (ENOSPC).  Pthread mutexes in a MAP_SHARED mmap region work on
+ * macOS 10.9+ and do not pollute any global kernel table. */
+# ifndef MDB_SKIP_POSIX_SEM
+#  define MDB_USE_POSIX_SEM	1
+# endif
 # define MDB_FDATASYNC		fsync
 #elif defined(ANDROID)
 # define MDB_FDATASYNC		fsync
